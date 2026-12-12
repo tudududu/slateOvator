@@ -1,3 +1,11 @@
+# 16.4.0 - 2026-10-30
+
+Added:
+- Duration tag checkbox - toggles `duration_Switch` on the slate's `controls` layer
+
+Removed:
+- Logo tag checkbox (logo switch)
+
 # 16.3.1 - 2026-07-23
 
 Added:

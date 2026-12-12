@@ -1,5 +1,5 @@
 /* slateOvator
-261030
+261212
 */
 
 function mkRow(parent) {
@@ -16,7 +16,7 @@ function mkRow(parent) {
 
     function newPanel(thisObj) {
 
-        var VERSION = '16.4.0';
+        var VERSION = '16.5.0';
         var title = 'slate0vator (v' + VERSION + ')';
     
         var win = (thisObj instanceof Panel) ? thisObj 
@@ -39,27 +39,53 @@ function mkRow(parent) {
             panel05_g01.alignChildren = ["fill", "center"];
             panel05_g01.spacing = 10;
             panel05_g01.margins = 0;
+        //  remove options - aktivni pouze pri 'Remove'
+        var panel05_g02 = panel05.add("group", undefined, { name: "panel05_g02" });
+            panel05_g02.orientation = "row";
+            panel05_g02.alignChildren = ["left", "center"];
+            panel05_g02.spacing = 10;
+            panel05_g02.margins = 0;
+        var checkbox_ReverseShift = panel05_g02.add("checkbox", undefined, ' Reverse shift');
+            checkbox_ReverseShift.value = false;
+            checkbox_ReverseShift.helpTip = 'Shorten the comp by 1 s, move all layers 1 s earlier and set the display start to 0';
+        var checkbox_DeleteSlateComp = panel05_g02.add("checkbox", undefined, ' Delete comp');
+            checkbox_DeleteSlateComp.value = false;
+            checkbox_DeleteSlateComp.helpTip = 'Delete the slate comp from the project if no other comp uses it';
+        function setRemoveOptions(isEnabled) {
+            checkbox_ReverseShift.enabled = isEnabled;
+            checkbox_DeleteSlateComp.enabled = isEnabled;
+        }
+        setRemoveOptions(false);
         //  label
         //var label = panel05.add('statictext', undefined, 'Insert slate into composition');
         //  apply Button
         var slateInsertBtn = panel05.add('button', undefined, 'Complete insert');
-    
+
             // win.repRad = win.panel05.add('radiobutton', [14,13,174,35], 'Search and Replace');
         var comRad = panel05_g01.add('radiobutton', undefined, 'Complete');
             comRad.alignChildren = 'fill';
             comRad.value = true;
             comRad.onClick = function () {
                 doTextChange(slateInsertBtn, 'Complete insert');
+                setRemoveOptions(false);
             };
         var insRad = panel05_g01.add('radiobutton', undefined, 'Simple');
             insRad.alignChildren = 'fill';
             insRad.onClick = function () {
                 doTextChange(slateInsertBtn, 'Simple insert');
+                setRemoveOptions(false);
             };
         var outRad = panel05_g01.add('radiobutton', undefined, 'Out');
             outRad.alignChildren = 'fill';
             outRad.onClick = function () {
                 doTextChange(slateInsertBtn, 'Out comps');
+                setRemoveOptions(false);
+            };
+        var remRad = panel05_g01.add('radiobutton', undefined, 'Remove');
+            remRad.alignChildren = 'fill';
+            remRad.onClick = function () {
+                doTextChange(slateInsertBtn, 'Remove slate');
+                setRemoveOptions(true);
             };
 
         //  --------panel04--------Fill the slate--------
@@ -226,9 +252,11 @@ function mkRow(parent) {
             } else if (insRad.value) {
                 switch_slateShift = false;
                 slateOvator3(switch_slateShift);
-            } else if (outRad) {
+            } else if (outRad.value) {
                 // function triggerPrebalovator()
                 slateOvator4(/*inputFolderLevel.text */);
+            } else if (remRad.value) {
+                slateOvator5(checkbox_ReverseShift.value, checkbox_DeleteSlateComp.value);
                 }
         }
 
@@ -1164,6 +1192,96 @@ function slateOvator4(/*inputFolderLevelL */) {
         myCompOut.name = compNameArr[0];
         }
 
+}
+
+//======================================
+//======================================
+
+//  slateOvator5
+//  261212
+//  Remove slate from composition
+//  slate = vrstva, jejiz zdroj je CompItem s nazvem dle slateRegexSimple()
+//  pokud comp nema prave 1 slate, preskocime ji a na konci vypiseme alert
+
+function slateOvator5(switch_reverseShift, switch_deleteSlateComp) {
+    app.beginUndoGroup("Remove slate from composition");
+    var selected = app.project.selection;
+    var regex = slateRegexSimple();
+
+    if (selected.length == 0) {
+        alert("Select a composition");
+    } else {
+        removeSlateMultiComp(selected, regex, switch_reverseShift, switch_deleteSlateComp);
+    }
+    app.endUndoGroup();
+
+    //  opakovani pro vyber kompozic
+    function removeSlateMultiComp(compSelection, regex, switch_reverseShift, switch_deleteSlateComp) {
+        var skippedComps = [];
+        for (var j = 0; j < compSelection.length; j++) {
+            if (compSelection[j] instanceof CompItem) {
+                var comp = compSelection[j];
+                var slateLayers = slateLayersInComp(comp, regex);
+                if (slateLayers.length !== 1) {
+                    skippedComps.push(comp.name);
+                    continue;
+                }
+                removeSlateEngine(comp, slateLayers[0], switch_reverseShift, switch_deleteSlateComp);
+            }
+        }
+        if (skippedComps.length > 0) {
+            alert(alert_01 + "\nSkipped compositions:\n\n" + skippedComps.join("\n"));
+        }
+    }
+
+    //  hleda: v comp vrstvy dle nazvu zdroje
+    //  vraci: pole >> vrstev << (ne zdroju jako layerInspectToComp())
+    function slateLayersInComp(comp, regex) {
+        var compLayerArr = comp.layers;
+        var foundLayersArr = [];
+        for (var i = 1; i <= compLayerArr.length; i++) {
+            var layerSource = compLayerArr[i].source;
+            if (layerSource instanceof CompItem && regex.test(layerSource.name)) {
+                foundLayersArr.push(compLayerArr[i]);
+            }
+        }
+        return foundLayersArr;
+    }
+
+    //  1. odstranime vrstvu slatu
+    //  2. volitelne vratime posun ze slateShift()
+    //  3. volitelne smazeme slate comp z projektu, pokud uz neni nikde pouzita
+    function removeSlateEngine(comp, slateLayer, switch_reverseShift, switch_deleteSlateComp) {
+        var slateComp = slateLayer.source;
+        slateLayer.locked = false;
+        slateLayer.remove();
+
+        if (switch_reverseShift) {
+            slateUnshift(comp);
+        }
+        if (switch_deleteSlateComp && slateComp.usedIn.length == 0) {
+            slateComp.remove();
+        }
+    }
+}
+
+//  opak slateShift()
+//  1. shift layers back by slateLength
+//  2. shorten the comp by slateLength
+//  3. display start back to 0
+function slateUnshift(theComp) {
+    var slateDur = 1;
+    for (var i = 1; i <= theComp.numLayers; i++) {
+        var curLayer = theComp.layer(i);
+        var wasLocked = curLayer.locked;
+        if (wasLocked) {curLayer.locked = false;}
+        curLayer.startTime -= slateDur;
+        if (wasLocked) {curLayer.locked = true;}
+    }
+    if (theComp.duration > slateDur) {
+        theComp.duration = theComp.duration - slateDur;
+    }
+    theComp.displayStartTime = 0;
 }
 
 //---------------------------------------------------

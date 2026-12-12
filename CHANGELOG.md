@@ -1,7 +1,7 @@
 # 16.5.0 - 2026-12-12
 
 Added:
-- 'Remove' radio button in the insert panel - the button switches to 'Remove slate' (slateOvator5())
+- 'Remove' radio button in the insert panel - the button switches to 'Remove slate' (slateOvator5()); its two option checkboxes below the radio row are shown only in Remove mode
 - removes the slate layer (source comp name matches `slate_`) from each selected comp; comps with no or more slates are skipped and listed in an alert
 - 'Reverse shift' checkbox (default off) - shortens the comp by 1 s, moves layers 1 s earlier, display start back to 0
 - 'Delete comp' checkbox (default off) - deletes the slate comp from the project if it is no longer used anywhere

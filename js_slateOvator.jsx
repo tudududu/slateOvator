@@ -39,7 +39,7 @@ function mkRow(parent) {
             panel05_g01.alignChildren = ["fill", "center"];
             panel05_g01.spacing = 10;
             panel05_g01.margins = 0;
-        //  remove options - aktivni pouze pri 'Remove'
+        //  remove options - viditelne pouze pri 'Remove'
         var panel05_g02 = panel05.add("group", undefined, { name: "panel05_g02" });
             panel05_g02.orientation = "row";
             panel05_g02.alignChildren = ["left", "center"];
@@ -51,11 +51,18 @@ function mkRow(parent) {
         var checkbox_DeleteSlateComp = panel05_g02.add("checkbox", undefined, ' Delete comp');
             checkbox_DeleteSlateComp.value = false;
             checkbox_DeleteSlateComp.helpTip = 'Delete the slate comp from the project if no other comp uses it';
-        function setRemoveOptions(isEnabled) {
-            checkbox_ReverseShift.enabled = isEnabled;
-            checkbox_DeleteSlateComp.enabled = isEnabled;
+        //  skryti = visible + maximumSize.height 0, aby skupina nezabirala misto
+        //  (stejne jako test_UI_collapsible_panel)
+        //  relayout az po sestaveni UI - pri inicializaci se nevola
+        function setRemoveOptions(isVisible, doRelayout) {
+            panel05_g02.visible = isVisible;
+            panel05_g02.maximumSize.height = isVisible ? 10000 : 0;
+            if (doRelayout) {
+                win.layout.layout(true);
+                win.layout.resize();
+            }
         }
-        setRemoveOptions(false);
+        setRemoveOptions(false, false);
         //  label
         //var label = panel05.add('statictext', undefined, 'Insert slate into composition');
         //  apply Button
@@ -67,25 +74,25 @@ function mkRow(parent) {
             comRad.value = true;
             comRad.onClick = function () {
                 doTextChange(slateInsertBtn, 'Complete insert');
-                setRemoveOptions(false);
+                setRemoveOptions(false, true);
             };
         var insRad = panel05_g01.add('radiobutton', undefined, 'Simple');
             insRad.alignChildren = 'fill';
             insRad.onClick = function () {
                 doTextChange(slateInsertBtn, 'Simple insert');
-                setRemoveOptions(false);
+                setRemoveOptions(false, true);
             };
         var outRad = panel05_g01.add('radiobutton', undefined, 'Out');
             outRad.alignChildren = 'fill';
             outRad.onClick = function () {
                 doTextChange(slateInsertBtn, 'Out comps');
-                setRemoveOptions(false);
+                setRemoveOptions(false, true);
             };
         var remRad = panel05_g01.add('radiobutton', undefined, 'Remove');
             remRad.alignChildren = 'fill';
             remRad.onClick = function () {
                 doTextChange(slateInsertBtn, 'Remove slate');
-                setRemoveOptions(true);
+                setRemoveOptions(true, true);
             };
 
         //  --------panel04--------Fill the slate--------
